@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cirrs-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cirrs-db
+  template:
+    metadata:
+      labels:
+        app: cirrs-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15
+          env:
+            - name: POSTGRES_DB
+              value: cirrs
+            - name: POSTGRES_USER
+              value: cirrs_user
+            - name: POSTGRES_PASSWORD
+              value: changeme
+          ports:
+            - containerPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cirrs-db
+spec:
+  selector:
+    app: cirrs-db
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432

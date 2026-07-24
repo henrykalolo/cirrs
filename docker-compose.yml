@@ -1,0 +1,48 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: cirrs
+      POSTGRES_USER: cirrs_user
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+
+  web:
+    build: .
+    command: gunicorn dine_project.wsgi:application -b 0.0.0.0:8000
+    volumes:
+      - ./dine:/app
+    ports:
+      - '8000:8000'
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: cirrs
+      POSTGRES_USER: cirrs_user
+      POSTGRES_PASSWORD: changeme
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+
+  worker:
+    build: .
+    command: celery -A dine_project worker --loglevel=info
+    volumes:
+      - ./dine:/app
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: cirrs
+      POSTGRES_USER: cirrs_user
+      POSTGRES_PASSWORD: changeme
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  db_data:

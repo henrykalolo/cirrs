@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cirrs-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cirrs-frontend
+  template:
+    metadata:
+      labels:
+        app: cirrs-frontend
+    spec:
+      containers:
+        - name: cirrs-frontend
+          image: cirrs-frontend:latest
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cirrs-frontend
+spec:
+  selector:
+    app: cirrs-frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80

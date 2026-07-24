@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cirrs-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cirrs-backend
+  template:
+    metadata:
+      labels:
+        app: cirrs-backend
+    spec:
+      containers:
+        - name: cirrs-backend
+          image: cirrs-backend:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: postgres://cirrs_user:changeme@cirrs-db:5432/cirrs
+            - name: CELERY_BROKER_URL
+              value: redis://cirrs-redis:6379/0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cirrs-backend
+spec:
+  selector:
+    app: cirrs-backend
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
