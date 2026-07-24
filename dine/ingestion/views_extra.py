@@ -21,6 +21,7 @@ class DistributionView(APIView):
                 'play_count': p.play_count,
                 'source': p.source.name,
                 'reporting_period': str(p.reporting_period),
+                'distribution_rate': (p.source.config or {}).get('distribution_rate', 0.0001),
             }
             for p in plays
         ])
@@ -38,5 +39,5 @@ class TransparencySummaryView(generics.ListAPIView):
         if reporting_period:
             plays = plays.filter(reporting_period=reporting_period)
         total_collected = sum(p.play_count for p in plays)
-        total_distributed = sum(p.play_count * 0.0001 for p in plays)
+        total_distributed = sum(p.play_count * (p.source.config or {}).get('distribution_rate', 0.0001) for p in plays)
         return Response({'reporting_period': reporting_period, 'total_collected_play_count': total_collected, 'total_distributed_amount': total_distributed})

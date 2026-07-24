@@ -8,6 +8,7 @@ class IngestionSource(models.Model):
     TYPE_CHOICES = [("dsp", "DSP"), ("broadcaster", "Broadcaster"), ("mra", "MRA"), ("other", "Other")]
     type = models.CharField(max_length=32, choices=TYPE_CHOICES, default="dsp")
     connection = models.JSONField(null=True, blank=True)
+    config = models.JSONField(null=True, blank=True, default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

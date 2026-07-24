@@ -9,6 +9,20 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: cirrs
+          POSTGRES_USER: cirrs_user
+          POSTGRES_PASSWORD: changeme
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
@@ -20,9 +34,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r dine/requirements.txt
       - name: Run Django checks
+        env:
+          DJANGO_SECRET_KEY: test-secret-key
+          DJANGO_DEBUG: '1'
+          POSTGRES_DB: cirrs
+          POSTGRES_USER: cirrs_user
+          POSTGRES_PASSWORD: changeme
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: '5432'
+          CORS_ALLOWED_ORIGINS: http://localhost:5173
         run: |
           cd dine
           python manage.py check
+      - name: Run backend tests
+        env:
+          DJANGO_SECRET_KEY: test-secret-key
+          DJANGO_DEBUG: '1'
+          POSTGRES_DB: cirrs
+          POSTGRES_USER: cirrs_user
+          POSTGRES_PASSWORD: changeme
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: '5432'
+          CORS_ALLOWED_ORIGINS: http://localhost:5173
+        run: |
+          cd dine
+          pytest tests/ -v
 
   frontend:
     runs-on: ubuntu-latest

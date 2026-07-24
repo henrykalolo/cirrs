@@ -19,9 +19,15 @@ spec:
             - name: POSTGRES_DB
               value: cirrs
             - name: POSTGRES_USER
-              value: cirrs_user
+              valueFrom:
+                secretKeyRef:
+                  name: cirrs-secrets
+                  key: postgres-user
             - name: POSTGRES_PASSWORD
-              value: changeme
+              valueFrom:
+                secretKeyRef:
+                  name: cirrs-secrets
+                  key: postgres-password
           ports:
             - containerPort: 5432
 ---

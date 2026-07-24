@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard'
 import PublicDashboard from './pages/PublicDashboard'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
+import { logout } from './api'
 
 export default function App() {
   return (
@@ -14,7 +15,7 @@ export default function App() {
           <nav className="flex flex-wrap gap-4 text-sky-600">
             <Link to="/">Member</Link>
             <Link to="/public">Public</Link>
-            <Link to="/login">Login</Link>
+            <button onClick={() => logout().then(() => window.location.href = '/login')} className="bg-transparent border-0 p-0 text-sky-600 cursor-pointer">Logout</button>
           </nav>
         </div>
       </header>

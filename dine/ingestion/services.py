@@ -4,7 +4,7 @@ from django.utils import timezone
 from fuzzywuzzy import fuzz
 
 
-def match_play_to_wipocos(normalized_play: NormalizedPlay, wipocos_lookup_fn=None):
+def match_play_to_wipocos(normalized_play, threshold=None, wipocos_lookup_fn=None):
     """Attempt to match a NormalizedPlay to WIPOCOS works.
 
     Strategy:
@@ -13,6 +13,7 @@ def match_play_to_wipocos(normalized_play: NormalizedPlay, wipocos_lookup_fn=Non
     3) Else, perform a fuzzy match against titles/artists via a provided lookup function
 
     `wipocos_lookup_fn` should accept kwargs and return either a dict with `wipocos_work_id` or None.
+    `threshold` overrides the source config fuzzy match threshold (default 85).
     """
     # 1) ISRC
     if normalized_play.recording_isrc:
@@ -35,7 +36,7 @@ def match_play_to_wipocos(normalized_play: NormalizedPlay, wipocos_lookup_fn=Non
             return {'matched': True, 'method': 'iswc', 'wipocos_work_id': res.get('wipocos_work_id')}
 
     # 3) fuzzy match
-    # fuzzy match against WIPOCOS when possible
+    effective_threshold = threshold if threshold is not None else (normalized_play.source.config or {}).get('match_threshold', 85)
     candidates = []
     if wipocos_lookup_fn:
         candidates = wipocos_lookup_fn(query=f"{normalized_play.track_title} {normalized_play.artist_name}") or []
@@ -52,8 +53,7 @@ def match_play_to_wipocos(normalized_play: NormalizedPlay, wipocos_lookup_fn=Non
             if score > best_score:
                 best_score = score
                 best = c
-        # threshold (configurable) - default 85
-        if best and best_score >= 85:
+        if best and best_score >= effective_threshold:
             return {'matched': True, 'method': 'fuzzy', 'wipocos_work_id': best.get('wipocos_work_id')}
 
     # No match => create unmatched claim record
