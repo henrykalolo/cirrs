@@ -11,12 +11,11 @@ def prepare_distribution_lines(normalized_plays: List[Dict]) -> List[Dict]:
     """Aggregate normalized plays into distribution lines.
 
     Each line should reference `wipocos_work_id`, `play_count`, `source`, `reporting_period`, and computed `amount`.
-    For Phase 2 we'll stub per-play rates; Phase 3 will integrate real rates.
+    Distribution rates are source-configurable via `distribution_rate` on each play dict.
     """
     lines = []
     for p in normalized_plays:
-        # simplistic per-play rate stub
-        rate = 0.0001
+        rate = p.get('distribution_rate', 0.0001)
         amount = p.get('play_count', 0) * rate
         lines.append({
             'wipocos_work_id': p.get('wipocos_work_id'),

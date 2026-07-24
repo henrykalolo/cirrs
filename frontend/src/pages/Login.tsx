@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login, setAuthToken } from '../api'
+import { login } from '../api'
 
 export default function Login() {
   const [username, setUsername] = useState('')
@@ -11,12 +11,11 @@ export default function Login() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
-      const data = await login(username, password)
-      setAuthToken(data.access)
-      localStorage.setItem('cirrs_token', data.access)
+      await login(username, password)
       navigate('/')
-    } catch (err) {
-      setError('Login failed')
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || 'Login failed'
+      setError(detail)
     }
   }
 

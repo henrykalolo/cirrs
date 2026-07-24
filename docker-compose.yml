@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: cirrs
       POSTGRES_USER: cirrs_user
-      POSTGRES_PASSWORD: changeme
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
     volumes:
       - db_data:/var/lib/postgresql/data
 

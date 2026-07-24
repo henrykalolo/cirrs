@@ -46,7 +46,7 @@ def process_uploaded_csv(job_id):
                 matched=False,
             )
 
-            match = match_play_to_wipocos(np, wipocos_lookup_fn=None)
+            match = match_play_to_wipocos(np, threshold=(source.config or {}).get('match_threshold'), wipocos_lookup_fn=None)
             if match.get('matched'):
                 np.matched = True
                 np.matched_method = match.get('method')

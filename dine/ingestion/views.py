@@ -1,14 +1,17 @@
 import hashlib
 import csv
 import io
+import json
 from django.utils import timezone
+from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status, permissions
-from .serializers import RawUsageFileSerializer
+from rest_framework import status, permissions, serializers
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import IngestionSource, IngestionJob, RawUsageFile, RawUsageRow
 from .tasks import process_uploaded_csv
-from rest_framework import serializers
 
 
 class MRAIngestSerializer(serializers.Serializer):
@@ -20,10 +23,7 @@ class MRAIngestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, format=None):
-        """Accept MRA import JSON payload and create ingestion job.
-
-        Expected JSON: { reporting_period: 'YYYY-MM-DD', imports: [ {device_type, quantity, levy_amount, ...}, ... ] }
-        """
+        """Accept MRA import JSON payload and create ingestion job."""
         serializer = MRAIngestSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -38,8 +38,6 @@ class MRAIngestView(APIView):
             meta={'reporting_period': str(data['reporting_period'])}
         )
 
-        # store payload as a raw file row
-        import json
         content = json.dumps(data['imports']).encode('utf-8')
         sha = hashlib.sha256(content).hexdigest()
         raw_file = RawUsageFile.objects.create(
@@ -52,7 +50,6 @@ class MRAIngestView(APIView):
         for i, row in enumerate(data['imports'], start=1):
             RawUsageRow.objects.create(raw_file=raw_file, row_number=i, payload=row)
 
-        # enqueue processing
         process_uploaded_csv.delay(str(job.id))
 
         return Response({'job_id': str(job.id)}, status=status.HTTP_201_CREATED)
@@ -62,7 +59,6 @@ class CSVUploadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, format=None):
-        # expected: ingestion_source (uuid), file (csv), reporting_period
         ingestion_source_id = request.data.get('ingestion_source')
         file = request.FILES.get('file')
         reporting_period = request.data.get('reporting_period')
@@ -83,7 +79,6 @@ class CSVUploadView(APIView):
             meta={'reporting_period': reporting_period}
         )
 
-        # store raw file in DB (small files) and compute sha256
         content = file.read()
         sha = hashlib.sha256(content).hexdigest()
         raw_file = RawUsageFile.objects.create(
@@ -93,17 +88,64 @@ class CSVUploadView(APIView):
             storage_path=f"local://{job.id}/{file.name}"
         )
 
-        # parse CSV into raw rows
         text = content.decode('utf-8')
         reader = csv.DictReader(io.StringIO(text))
-        rows = []
         for i, row in enumerate(reader, start=1):
             RawUsageRow.objects.create(raw_file=raw_file, row_number=i, payload=row)
 
         job.status = 'uploaded'
         job.save()
 
-        # enqueue Celery task for processing
         process_uploaded_csv.delay(str(job.id))
 
         return Response({'job_id': str(job.id)}, status=status.HTTP_201_CREATED)
+
+
+class CookieTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        return token
+
+
+class CookieTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CookieTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            refresh = response.data.get('refresh')
+            if refresh:
+                response.set_cookie(
+                    key='cirrs_refresh',
+                    value=refresh,
+                    httponly=True,
+                    secure=not settings.DEBUG,
+                    samesite='Lax',
+                    max_age=7 * 24 * 60 * 60,
+                )
+        return response
+
+
+class CookieTokenRefreshView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        refresh_token = request.COOKIES.get('cirrs_refresh')
+        if not refresh_token:
+            return Response({'detail': 'Refresh token not found'}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            refresh = RefreshToken(refresh_token)
+            access = str(refresh.access_token)
+            return Response({'access': access})
+        except Exception:
+            return Response({'detail': 'Invalid refresh token'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+class LogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        response = Response({'detail': 'Logged out'}, status=status.HTTP_200_OK)
+        response.delete_cookie('cirrs_refresh')
+        return response
