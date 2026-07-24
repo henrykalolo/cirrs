@@ -46,13 +46,14 @@ def process_uploaded_csv(job_id):
                 matched=False,
             )
 
-            match = match_play_to_wipocos(np, threshold=(source.config or {}).get('match_threshold'), wipocos_lookup_fn=None)
+            match = match_play_to_wipocos(np, threshold=(job.ingestion_source.config or {}).get('match_threshold'), wipocos_lookup_fn=None)
             if match.get('matched'):
                 np.matched = True
                 np.matched_method = match.get('method')
                 np.wipocos_work_id = match.get('wipocos_work_id')
+                np.confidence_score = match.get('confidence_score')
                 np.save()
-                AuditLog.objects.create(entity_type='normalized_play', entity_id=str(np.id), action='matched', payload={'method': np.matched_method, 'wipocos_work_id': str(np.wipocos_work_id)}, performed_by='system')
+                AuditLog.objects.create(entity_type='normalized_play', entity_id=str(np.id), action='matched', payload={'method': np.matched_method, 'wipocos_work_id': str(np.wipocos_work_id), 'confidence_score': np.confidence_score}, performed_by='system')
             else:
                 AuditLog.objects.create(entity_type='normalized_play', entity_id=str(np.id), action='unmatched', payload={'claim_id': match.get('claim_id')}, performed_by='system')
 

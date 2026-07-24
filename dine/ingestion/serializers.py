@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import IngestionSource, IngestionJob, RawUsageFile, NormalizedPlay
+from .models import IngestionSource, IngestionJob, RawUsageFile, NormalizedPlay, DistributionBatch, DistributionLine
 
 
 class IngestionSourceSerializer(serializers.ModelSerializer):
@@ -23,6 +23,18 @@ class RawUsageFileSerializer(serializers.ModelSerializer):
 class NormalizedPlaySerializer(serializers.ModelSerializer):
     class Meta:
         model = NormalizedPlay
+        fields = '__all__'
+
+
+class DistributionBatchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DistributionBatch
+        fields = '__all__'
+
+
+class DistributionLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DistributionLine
         fields = '__all__'
 
 

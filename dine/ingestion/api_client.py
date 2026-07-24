@@ -6,7 +6,7 @@ API_BASE = os.getenv('DINE_API_BASE', 'http://localhost:8000/api/ingestion/')
 
 
 def get_jwt_token(username: str, password: str):
-    resp = requests.post(urljoin(API_BASE, '../token/'), json={'username': username, 'password': password})
+    resp = requests.post(urljoin(API_BASE, '../auth/login/'), json={'username': username, 'password': password})
     resp.raise_for_status()
     return resp.json()
 

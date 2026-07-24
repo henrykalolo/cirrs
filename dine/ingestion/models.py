@@ -56,6 +56,7 @@ class NormalizedPlay(models.Model):
     matched = models.BooleanField(default=False)
     wipocos_work_id = models.UUIDField(null=True, blank=True)
     matched_method = models.CharField(max_length=32, null=True, blank=True)
+    confidence_score = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 
@@ -79,3 +80,29 @@ class AuditLog(models.Model):
     payload = models.JSONField(null=True, blank=True)
     performed_by = models.TextField(null=True, blank=True)
     occurred_at = models.DateTimeField(auto_now_add=True)
+
+
+class DistributionBatch(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reporting_period = models.DateField()
+    STATUS_CHOICES = [("pending", "pending"), ("processing", "processing"), ("completed", "completed"), ("failed", "failed")]
+    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default="pending")
+    total_lines = models.IntegerField(default=0)
+    total_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0)
+    created_by = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    meta = models.JSONField(null=True, blank=True)
+
+
+class DistributionLine(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    batch = models.ForeignKey(DistributionBatch, on_delete=models.CASCADE, related_name="lines")
+    wipocos_work_id = models.UUIDField(null=True, blank=True)
+    play_count = models.BigIntegerField(default=0)
+    source_name = models.CharField(max_length=200)
+    reporting_period = models.DateField()
+    rate = models.DecimalField(max_digits=10, decimal_places=6)
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    normalized_plays = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
